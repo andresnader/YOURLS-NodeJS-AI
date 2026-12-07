@@ -1064,3 +1064,8 @@ Si se despliega sin eso, el modo de fallo es **silencioso**: `emitirWebhook` sel
 dos columnas, Prisma lanza porque no existen, y el `try/catch` del módulo se traga el error.
 Los clics se siguen registrando con normalidad y los webhooks simplemente nunca salen, sin
 nada en rojo que lo delate.
+
+> **Actualización (2026-12-07):** el `db push` manual de arriba queda reemplazado por el paso
+> previo al despliegue de `railway.json` (`npx prisma db push --skip-generate`), que Railway
+> corre en cada despliegue antes de cambiar el tráfico. Ver
+> `docs/plans/2026-12-07-unir-integracion-cotizador.md`.
