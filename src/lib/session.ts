@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import crypto from 'crypto';
 import { lookupApiKey } from '@/lib/api-key';
+import { extractApiKey } from '@/lib/api-key-header';
 
 export const SESSION_COOKIE = 'yourls_session';
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -66,9 +67,11 @@ export function verifySession(token: string | undefined | null): SessionPayload 
 
 export async function getSession(): Promise<SessionPayload | null> {
   try {
-    // 1. API Key (validated by hash against DB)
+    // 1. API Key (validated by hash against DB), en x-api-key o Bearer: la
+    // misma lectura que hace el proxy, para que una petición que el proxy deja
+    // pasar por una llave quede siempre atada al usuario de esa llave.
     const headerList = await headers();
-    const apiKey = headerList.get('x-api-key');
+    const apiKey = extractApiKey(headerList);
     if (apiKey) {
       const auth = await lookupApiKey(apiKey);
       if (!auth) return null;

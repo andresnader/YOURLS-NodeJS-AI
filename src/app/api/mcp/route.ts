@@ -12,6 +12,7 @@
  * an SSE stream.
  */
 import { lookupApiKey } from '@/lib/api-key';
+import { extractApiKey } from '@/lib/api-key-header';
 import { listMcpTools, callMcpTool, type McpToolContext } from '@/lib/mcp';
 import type { SessionPayload } from '@/lib/session';
 
@@ -40,15 +41,6 @@ function json(body: unknown, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
-}
-
-/** Read the API key from x-api-key or an Authorization: Bearer header. */
-function extractApiKey(request: Request): string | null {
-  const direct = request.headers.get('x-api-key');
-  if (direct) return direct.trim();
-  const auth = request.headers.get('authorization');
-  if (auth?.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
-  return null;
 }
 
 function baseUrlFrom(request: Request): string {
@@ -109,7 +101,7 @@ async function handleMessage(
 
 export async function POST(request: Request): Promise<Response> {
   // ── Authenticate with an API key ──
-  const apiKey = extractApiKey(request);
+  const apiKey = extractApiKey(request.headers);
   if (!apiKey) {
     return json(
       rpcError(null, -32001, 'No autorizado: falta la API key (x-api-key o Bearer)'),

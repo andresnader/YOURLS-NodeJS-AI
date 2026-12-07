@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { extractApiKey } from '@/lib/api-key-header';
 import { shortenUrl } from '@/lib/shorten';
 import {
   ShortenRequest,
@@ -28,7 +29,7 @@ export async function shortenPost(request: Request): Promise<Response> {
 
     // Una llave que no resuelve a una sesión no debe degradarse a un enlace
     // anónimo: el cliente creería que el enlace es suyo.
-    if (!session && request.headers.get('x-api-key')) {
+    if (!session && extractApiKey(request.headers)) {
       return unauthorized('Invalid API key');
     }
 
@@ -84,6 +85,9 @@ export async function shortenPost(request: Request): Promise<Response> {
 export async function shortenGetList(request: Request): Promise<Response> {
   try {
     const session = await getSession();
+    // Listar sin sesión devolvería los enlaces de todos los usuarios: el proxy
+    // ya exige autenticación, esto es la segunda barrera.
+    if (!session) return unauthorized();
     const url = new URL(request.url);
     const query = Object.fromEntries(url.searchParams);
     const parsed = ListLinksQuery.safeParse(query);
@@ -92,7 +96,7 @@ export async function shortenGetList(request: Request): Promise<Response> {
     const { page, limit, search, sortBy, sortOrder } = parsed.data;
 
     const where: Record<string, unknown> = {};
-    if (session && session.role !== 'ADMIN') where.userId = session.id;
+    if (session.role !== 'ADMIN') where.userId = session.id;
 
     if (search) {
       where.OR = [
@@ -136,6 +140,8 @@ export async function shortenGetList(request: Request): Promise<Response> {
 export async function shortenDelete(request: Request): Promise<Response> {
   try {
     const session = await getSession();
+    // Sin sesión no hay dueño al que atar el borrado: nunca se borra a ciegas.
+    if (!session) return unauthorized();
     const rawBody = await request.text();
     let json: unknown;
     try {
@@ -148,7 +154,7 @@ export async function shortenDelete(request: Request): Promise<Response> {
     if (!parsed.success) return fromZod(parsed.error);
 
     const where: Record<string, unknown> = { keyword: { in: parsed.data.keywords } };
-    if (session && session.role !== 'ADMIN') where.userId = session.id;
+    if (session.role !== 'ADMIN') where.userId = session.id;
 
     const result = await prisma.url.deleteMany({ where });
     return NextResponse.json({ success: true, deleted: result.count });

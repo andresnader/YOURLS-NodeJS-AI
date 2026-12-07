@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { rateLimit } from './lib/rate-limit';
 import { lookupApiKey } from './lib/api-key';
+import { extractApiKey } from './lib/api-key-header';
 import { SESSION_COOKIE, verifySession, type SessionPayload } from './lib/session';
 
 function problemJson(status: number, code: string, detail: string, extraHeaders: Record<string, string> = {}) {
@@ -59,15 +60,6 @@ const API_KEY_ALLOWED_ROUTES = [
   '/api/v1/links',
 ];
 
-/** API key from the x-api-key header or an Authorization: Bearer header. */
-function extractApiKey(request: NextRequest): string | null {
-  const direct = request.headers.get('x-api-key');
-  if (direct) return direct.trim();
-  const auth = request.headers.get('authorization');
-  if (auth && auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
-  return null;
-}
-
 function getIp(request: NextRequest): string {
   return (
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
@@ -98,7 +90,7 @@ export async function proxy(request: NextRequest) {
   const cookieToken = request.cookies.get(SESSION_COOKIE)?.value;
   const cookieSession: SessionPayload | null = verifySession(cookieToken);
 
-  const apiKey = extractApiKey(request);
+  const apiKey = extractApiKey(request.headers);
   const apiKeyData = apiKey ? await lookupApiKey(apiKey) : null;
 
   const isAuthenticated = !!cookieSession || !!apiKeyData;
