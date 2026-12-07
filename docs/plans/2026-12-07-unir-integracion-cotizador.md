@@ -58,7 +58,7 @@ Expected: `tsc` sin errores; `Test Files  4 passed`, `Tests  25 passed`; `lint` 
 
 ---
 
-### Tarea 1: Una `x-api-key` inválida responde 401
+### Task 1: Una `x-api-key` inválida responde 401
 
 Hoy una llave inválida crea un enlace **anónimo** con 200 (`getSession` devuelve `null` y la ruta es pública). SPC creería que el enlace es suyo.
 
@@ -116,7 +116,7 @@ git commit -m "fix: una x-api-key inválida responde 401 en vez de crear un enla
 
 ---
 
-### Tarea 2: Dos pedidos con la misma palabra dan 409, no 500
+### Task 2: Dos pedidos con la misma palabra dan 409, no 500
 
 `shortenUrl` revisa si la palabra existe y después crea el enlace. Si dos pedidos llegan juntos, el segundo choca con la restricción única (`P2002`) y sale como 500.
 
@@ -166,7 +166,7 @@ git commit -m "fix: dos pedidos con la misma palabra dan 409 en vez de 500"
 
 ---
 
-### Tarea 3: El alias viejo de estadísticas revisa el dueño
+### Task 3: El alias viejo de estadísticas revisa el dueño
 
 `6243931` agregó la revisión del dueño en `GET /api/v1/stats/:keyword`. Pero `GET /api/stats/:keyword`, el alias que usa el plugin de WordPress, sigue entregando las estadísticas de cualquier palabra a cualquier llave válida. Si no se arregla, la revisión de la rama se puede saltar.
 
@@ -224,7 +224,7 @@ git commit -m "fix: el alias /api/stats revisa el dueño del enlace como v1"
 
 ---
 
-### Tarea 4: El esquema se aplica antes de cada despliegue
+### Task 4: El esquema se aplica antes de cada despliegue
 
 **Files:**
 - Create: `railway.json`
@@ -270,7 +270,7 @@ git push origin feat/integracion-cotizador
 
 ---
 
-### Tarea 5: Unir a `master` y desplegar (producción)
+### Task 5: Unir a `master` y desplegar (producción)
 
 **Files:** ninguno.
 
@@ -313,7 +313,7 @@ Si algo falla, se vuelve al despliegue anterior desde Railway. Las columnas son 
 
 ---
 
-### Tarea 6: La llave de SPC (la hace Andrés; puede esperar a la parte 5 de SPC)
+### Task 6: La llave de SPC (la hace Andrés; puede esperar a la parte 5 de SPC)
 
 - [ ] **Paso 1:** Andrés crea en `ameiz.in` un usuario `spc` con rol `USER` y una llave de API para él (`POST /api/keys` o el panel). La llave se muestra una sola vez. El agente no la ve ni la pide.
 - [ ] **Paso 2:** Andrés la guarda en Railway, proyecto «Super Cotizador», servicio `super-cotizador-api`, como variable sellada `SPC_YOURLS_API_KEY`.
