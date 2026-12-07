@@ -11,7 +11,7 @@ import {
   ListLinksQuery,
   BulkDeleteRequest,
 } from '@/lib/schemas';
-import { badRequest, fromZod, problem, serverError } from '@/lib/api-error';
+import { badRequest, fromZod, problem, serverError, unauthorized } from '@/lib/api-error';
 import { idempotencyKey, getCached, setCached } from '@/lib/idempotency';
 
 function clientIp(request: Request): string {
@@ -25,6 +25,12 @@ function clientIp(request: Request): string {
 export async function shortenPost(request: Request): Promise<Response> {
   try {
     const session = await getSession();
+
+    // Una llave que no resuelve a una sesión no debe degradarse a un enlace
+    // anónimo: el cliente creería que el enlace es suyo.
+    if (!session && request.headers.get('x-api-key')) {
+      return unauthorized('Invalid API key');
+    }
 
     const rawBody = await request.text();
     let json: unknown;
