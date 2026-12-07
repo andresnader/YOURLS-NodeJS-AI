@@ -57,6 +57,18 @@ describe('GET /api/stats/[keyword] (alias heredado)', () => {
     expect(getKeywordStats).toHaveBeenCalledWith('x7k2');
   });
 
+  it('devuelve 404 si la palabra no existe, sin calcular estadísticas', async () => {
+    getSession.mockResolvedValue({ id: 'u-1', username: 'ana', role: 'USER' });
+    urlFindUnique.mockResolvedValue(null);
+    const { GET } = await import('./route');
+
+    const res = await GET(new Request('https://ameiz.in'), contexto('nada'));
+
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'URL not found' });
+    expect(getKeywordStats).not.toHaveBeenCalled();
+  });
+
   it('sin sesión responde 401 sin consultar nada', async () => {
     getSession.mockResolvedValue(null);
     const { GET } = await import('./route');

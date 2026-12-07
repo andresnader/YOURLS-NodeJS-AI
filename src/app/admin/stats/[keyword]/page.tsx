@@ -16,6 +16,7 @@ import RecentClicks from "@/components/stats/RecentClicks";
 import ClickHeatmap from "@/components/stats/ClickHeatmap";
 import RangeSelector from "@/components/stats/RangeSelector";
 import { getKeywordStats, type TimeRange } from "@/lib/stats";
+import { canViewLinkStats } from "@/lib/stats-access";
 
 const VALID_RANGES: TimeRange[] = ["24h", "7d", "30d", "90d", "all"];
 
@@ -114,6 +115,11 @@ async function StatsContent({
   keyword: string;
   range: TimeRange;
 }) {
+  // Antes de calcular nada: destino, ubicaciones, referrers y clics recientes
+  // son del dueño. Fuera del try para que notFound() llegue a Next y no lo
+  // atrape el catch de abajo.
+  if (!(await canViewLinkStats(keyword))) notFound();
+
   try {
     const data = await getKeywordStats(keyword, range);
     if (!data) notFound();
