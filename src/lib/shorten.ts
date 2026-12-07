@@ -66,17 +66,27 @@ export async function shortenUrl(
     console.error('[shorten] metadata fetch failed:', e instanceof Error ? e.message : e);
   }
 
-  const created = await prisma.url.create({
-    data: {
-      keyword,
-      url: input.url,
-      title,
-      favicon,
-      redirectType: input.redirectType ?? 302,
-      userId: session?.id || null,
-      ip: ipAddress,
-    },
-  });
+  let created;
+  try {
+    created = await prisma.url.create({
+      data: {
+        keyword,
+        url: input.url,
+        title,
+        favicon,
+        redirectType: input.redirectType ?? 302,
+        userId: session?.id || null,
+        ip: ipAddress,
+      },
+    });
+  } catch (e) {
+    // Dos pedidos con la misma palabra pasan juntos el findUnique de arriba;
+    // el segundo choca con la restricción única (P2002) y es un conflicto, no un 500.
+    if (typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'P2002') {
+      return { ok: false, error: { type: 'conflict', keyword } };
+    }
+    throw e;
+  }
 
   return {
     ok: true,
