@@ -70,6 +70,67 @@ describe('GET /[keyword]', () => {
   });
 });
 
+describe('GET /[keyword] detrás del proxy de Railway', () => {
+  // `next start` en el contenedor ve request.url como https://localhost:8080/...;
+  // el origen real llega en las cabeceras.
+  function detrasDelProxy(keyword: string, extra: Record<string, string> = {}) {
+    return {
+      request: new Request(`http://localhost:8080/${keyword}`, {
+        headers: { host: 'ameiz.in', 'user-agent': 'Mozilla/5.0', ...extra },
+      }),
+      context: { params: Promise.resolve({ keyword }) },
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    delete process.env.APP_URL;
+  });
+
+  it('una keyword inexistente redirige a la portada pública, no a localhost', async () => {
+    urlFindUnique.mockResolvedValue(null);
+
+    const { request, context } = detrasDelProxy('zz');
+    const res = await GET_con_timeout(request, context);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe('https://ameiz.in/');
+  });
+
+  it('un link con contraseña redirige a /protected/<kw> en el origen público', async () => {
+    urlFindUnique.mockResolvedValue({
+      keyword: 'secreto', url: 'https://ejemplo.com', redirectType: 307, password: 'hash',
+    });
+
+    const { request, context } = detrasDelProxy('secreto');
+    const res = await GET_con_timeout(request, context);
+
+    expect(res.headers.get('location')).toBe('https://ameiz.in/protected/secreto');
+  });
+
+  it('el catch también redirige al origen público', async () => {
+    urlFindUnique.mockRejectedValue(new Error('base caída'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { request, context } = detrasDelProxy('zz');
+    const res = await GET_con_timeout(request, context);
+    log.mockRestore();
+
+    expect(res.headers.get('location')).toBe('https://ameiz.in/');
+  });
+
+  it('APP_URL manda sobre las cabeceras', async () => {
+    process.env.APP_URL = 'https://corto.example';
+    urlFindUnique.mockResolvedValue(null);
+
+    const { request, context } = detrasDelProxy('zz');
+    const res = await GET_con_timeout(request, context);
+    delete process.env.APP_URL;
+
+    expect(res.headers.get('location')).toBe('https://corto.example/');
+  });
+});
+
 type ContextoRuta = { params: Promise<{ keyword: string }> };
 
 /** Falla la prueba si la ruta tarda más de 1s: significaría que espera el registro. */

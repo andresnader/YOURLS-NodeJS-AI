@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { rateLimit } from './lib/rate-limit';
 import { lookupApiKey } from './lib/api-key';
+import { origenPublico } from './lib/origen-publico';
 import { extractApiKey } from './lib/api-key-header';
 import { SESSION_COOKIE, verifySession, type SessionPayload } from './lib/session';
 
@@ -112,8 +113,8 @@ export async function proxy(request: NextRequest) {
   // /admin/* → require cookie session (no API key for browser UI)
   if (pathname.startsWith('/admin')) {
     if (!cookieSession) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/login';
+      // nextUrl puede traer el origen del contenedor: se arma sobre el público.
+      const url = new URL('/login', origenPublico(request));
       url.searchParams.set('next', pathname);
       return NextResponse.redirect(url);
     }

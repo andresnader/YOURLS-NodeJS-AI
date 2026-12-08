@@ -13,6 +13,7 @@
  */
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { origenPublico } from '@/lib/origen-publico';
 
 const QR_PROVIDER = 'https://api.qrserver.com/v1/create-qr-code/';
 
@@ -32,7 +33,7 @@ export async function GET(
 
   const base =
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
-    new URL(request.url).origin;
+    origenPublico(request);
   const target = `${base}/${keyword}`;
 
   const sizeParam = new URL(request.url).searchParams.get('size');

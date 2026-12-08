@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { UAParser } from 'ua-parser-js';
 import { registrarClic } from '@/lib/click-tracking';
+import { origenPublico } from '@/lib/origen-publico';
 
 export async function GET(request: Request, context: { params: Promise<{ keyword: string }> }) {
   const params = await context.params;
@@ -13,13 +14,13 @@ export async function GET(request: Request, context: { params: Promise<{ keyword
     });
 
     if (!urlEntry) {
-      return NextResponse.redirect(new URL('/', request.url));
+      return NextResponse.redirect(new URL('/', origenPublico(request)));
     }
 
     // Check for password protection (Phase 4 requirement)
     // If password exists, redirect to a password entry page instead of the final URL
     if (urlEntry.password) {
-      return NextResponse.redirect(new URL(`/protected/${keyword}`, request.url));
+      return NextResponse.redirect(new URL(`/protected/${keyword}`, origenPublico(request)));
     }
 
     // Capture metadata
@@ -54,6 +55,6 @@ export async function GET(request: Request, context: { params: Promise<{ keyword
 
   } catch (error) {
     console.error(`Error redirecting keyword [${keyword}]:`, error);
-    return NextResponse.redirect(new URL('/', request.url));
+    return NextResponse.redirect(new URL('/', origenPublico(request)));
   }
 }

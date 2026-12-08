@@ -12,6 +12,7 @@
  * an SSE stream.
  */
 import { lookupApiKey } from '@/lib/api-key';
+import { origenPublico } from '@/lib/origen-publico';
 import { extractApiKey } from '@/lib/api-key-header';
 import { listMcpTools, callMcpTool, type McpToolContext } from '@/lib/mcp';
 import type { SessionPayload } from '@/lib/session';
@@ -41,14 +42,6 @@ function json(body: unknown, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
-}
-
-function baseUrlFrom(request: Request): string {
-  const h = request.headers;
-  const host = h.get('x-forwarded-host') || h.get('host');
-  const proto = h.get('x-forwarded-proto') || 'https';
-  if (host) return `${proto}://${host}`;
-  return new URL(request.url).origin;
 }
 
 function clientIp(request: Request): string {
@@ -123,7 +116,7 @@ export async function POST(request: Request): Promise<Response> {
   const ctx: McpToolContext = {
     session,
     ip: clientIp(request),
-    baseUrl: baseUrlFrom(request),
+    baseUrl: origenPublico(request),
   };
 
   // ── Parse JSON-RPC body (single or batch) ──
