@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const lookupApiKey = vi.fn();
 vi.mock('@/lib/api-key', () => ({
@@ -25,9 +25,14 @@ function llamada(headers: Record<string, string>) {
 }
 
 describe('POST /api/mcp: origen de los enlaces cortos', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
-    delete process.env.APP_URL;
+    vi.stubEnv('APP_URL', '');
+    vi.stubEnv('NODE_ENV', 'production');
     lookupApiKey.mockResolvedValue({ userId: 'u1', username: 'u', role: 'USER' });
     callMcpTool.mockResolvedValue({ content: [] });
   });

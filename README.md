@@ -63,6 +63,11 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Variables de entorno opcionales
+
+- `APP_URL`: origen público del servicio (por ejemplo `https://ameiz.in`). Es opcional. Si está definida y es una URL `http(s)`, se usa como base de las redirecciones (`/[keyword]`, `/protected/<kw>`), de los QR, de los enlaces cortos del MCP y del redirect al login. Si no está, el origen se deduce de la cabecera `Host`/`X-Forwarded-Host` solo cuando es `ameiz.in` (o `RAILWAY_PUBLIC_DOMAIN`); en desarrollo (`npm run dev`) se queda en `localhost`, y en producción cae a `https://ameiz.in`. Es una variable de servidor, no `NEXT_PUBLIC_*`. Detrás del proxy de Railway `request.url` trae el origen del contenedor (`https://localhost:8080`), por eso no se usa.
+- `NEXT_PUBLIC_APP_URL`: si está definida, el endpoint de QR la usa antes que `APP_URL`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

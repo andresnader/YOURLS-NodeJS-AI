@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const urlFindUnique = vi.fn();
 const urlUpdate = vi.fn();
@@ -84,7 +84,43 @@ describe('GET /[keyword] detrás del proxy de Railway', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    delete process.env.APP_URL;
+    vi.stubEnv('APP_URL', '');
+    vi.stubEnv('NODE_ENV', 'production');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('un link 301 sigue respondiendo 301 a su URL guardada', async () => {
+    urlFindUnique.mockResolvedValue({
+      keyword: 'viejo', url: 'https://ejemplo.com/destino', redirectType: 301, password: null,
+    });
+    urlUpdate.mockResolvedValue({});
+
+    const { request, context } = detrasDelProxy('viejo');
+    const res = await GET_con_timeout(request, context);
+
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('https://ejemplo.com/destino');
+  });
+
+  it('en desarrollo la portada y /protected se quedan en local', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    urlFindUnique.mockResolvedValueOnce(null);
+    const local = (kw: string) => ({
+      request: new Request(`http://localhost:3000/${kw}`, { headers: { host: 'localhost:3000' } }),
+      context: { params: Promise.resolve({ keyword: kw }) },
+    });
+
+    let r = local('zz');
+    expect((await GET_con_timeout(r.request, r.context)).headers.get('location')).toBe('http://localhost:3000/');
+
+    urlFindUnique.mockResolvedValueOnce({ keyword: 'kw', url: 'https://x.com', redirectType: 307, password: 'h' });
+    r = local('kw');
+    expect((await GET_con_timeout(r.request, r.context)).headers.get('location')).toBe(
+      'http://localhost:3000/protected/kw',
+    );
   });
 
   it('una keyword inexistente redirige a la portada pública, no a localhost', async () => {
@@ -120,12 +156,11 @@ describe('GET /[keyword] detrás del proxy de Railway', () => {
   });
 
   it('APP_URL manda sobre las cabeceras', async () => {
-    process.env.APP_URL = 'https://corto.example';
+    vi.stubEnv('APP_URL', 'https://corto.example');
     urlFindUnique.mockResolvedValue(null);
 
     const { request, context } = detrasDelProxy('zz');
     const res = await GET_con_timeout(request, context);
-    delete process.env.APP_URL;
 
     expect(res.headers.get('location')).toBe('https://corto.example/');
   });
